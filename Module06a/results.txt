@@ -1,0 +1,138 @@
+Module 6a — original instructor six rounds and homework
+Environment: Linux-6.18.64-x86_64-with-glibc2.41 | Python 3.14.10 | SQLite 3.54.1
+Run UTC: 2026-12-10T08:36:07+00:00
+DuckDB 1.5.6
+
+$ python Module06a/prepare.py
+Round 1 | source rows: 200,000
+Round 1 | history rows: 2,000,000 | expected: 2,000,000
+Round 1 | history checksum SUM(part_price): 21000000.0
+Round 1 | history.db bytes: 112,685,056
+Round 1 | source CSV bytes: 10,805,002
+exit status: 0
+
+$ python Module06a/to_parquet.py
+Round 2 | SQLite rows: 2,000,000 | Parquet rows: 2,000,000
+Round 2 | SQLite SUM: 21000000.0 | Parquet SUM: 21000000.0
+Round 2 | Parquet size bytes: 2,323,412
+Round 2 | verified: matching row counts and price totals
+exit status: 0
+
+$ python Module06a/race.py
+Round 3 | dashboard: 350 verified result groups
+Round 3 | dashboard: SQLite 1282.569 ms [1262.0, 1312.457] | DuckDB 15.103 ms [13.349, 16.416] | speedup 84.923x
+Round 3 | monthly: 1500 verified result groups
+Round 3 | monthly: SQLite 1575.243 ms [1478.9, 1627.393] | DuckDB 16.226 ms [13.952, 19.772] | speedup 97.08x
+Round 3 | SQLite point-lookup plan: SEARCH report_history USING INDEX idx_history_done_on (done_on=?)
+Round 3 | indexed one-day SQLite vs DuckDB: {'sqlite_ms': 0.844, 'duckdb_ms': 1.941, 'sqlite_range_ms': [0.743, 0.939], 'duckdb_range_ms': [1.909, 3.385], 'sqlite_over_duckdb': 0.435, 'runs': 5}
+exit status: 0
+
+$ python Module06a/plan.py
+Round 4 | DuckDB measured EXPLAIN ANALYZE:
+┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE SELECT machine_id, site, technician, SUM(part_price) AS cost              FROM read_parquet('Module06a/report_history.parquet') GROUP BY machine_id, site, technician
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.0158s             ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│                           │
+│    Aggregates: sum(#3)    │
+│                           │
+│                           │
+│                           │
+│          350 rows         │
+│           0.08s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│         machine_id        │
+│            site           │
+│         technician        │
+│         part_price        │
+│                           │
+│                           │
+│                           │
+│       2,000,000 rows      │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         TABLE_SCAN        │
+│    ────────────────────   │
+│         Function:         │
+│        READ_PARQUET       │
+│                           │
+│        Projections:       │
+│         machine_id        │
+│            site           │
+│         technician        │
+│         part_price        │
+│                           │
+│    Total Files Read: 1    │
+│                           │
+│        Filename(s):       │
+│  Module06a/report_history │
+│          .parquet         │
+│                           │
+│                           │
+│                           │
+│       2,000,000 rows      │
+│           0.02s           │
+└───────────────────────────┘
+
+Round 4 | SQLite predictive EXPLAIN QUERY PLAN:
+SCAN report_history
+USE TEMP B-TREE FOR GROUP BY
+Round 4 | interpretation: look for READ_PARQUET/TABLE_SCAN of 2,000,000 rows,
+Round 4 | only four projected columns and the grouping operator above the scan.
+exit status: 0
+
+$ python Module06a/boundary.py
+Round 5 | 1,000 single-row inserts in one transaction per engine: SQLite 0.873 ms | DuckDB 720.635 ms
+Round 5 | 1,000 primary-key lookups: SQLite 1.062 ms | DuckDB 456.356 ms
+Round 5 | 1,000 DuckDB inserts via executemany: 486.686 ms
+exit status: 0
+
+$ python Module06a/compress.py
+Homework | snappy=2,323,412 bytes | zstd=1,367,276 bytes | zstd is 58.8% of snappy
+Homework | matching rows=2,000,000, sum=21000000.0
+exit status: 0
+
+$ python Module06a/refresh.py --check
+check | SQLite rows=2000000, sum=21000000.0 | Parquet rows=2000000, sum=21000000.0
+check | OK
+rows=2000000 checksum=21000000.0 parquet_bytes=2464511 elapsed_ms=4428.3
+exit status: 0
+
+$ python Module06a/refresh.py --check
+check | SQLite rows=2000000, sum=21000000.0 | Parquet rows=2000000, sum=21000000.0
+check | OK
+rows=2000000 checksum=21000000.0 parquet_bytes=2464511 elapsed_ms=4495.3
+exit status: 0
+
+Round 6 | memo written: Module06a/memo.md (from measured values)
+
+All six rounds and both homework tracks completed by this script.
+Pod discussion / in-class demonstration: not claimed as completed.

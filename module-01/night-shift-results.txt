@@ -1,0 +1,42 @@
+database: telemetry.db, bytes: 10526720, rows: 172800
+
+readings per machine
+SQL: SELECT machine, COUNT(*) AS n FROM readings GROUP BY machine
+rows: [('cnc-01', 57600), ('cnc-02', 57600), ('cnc-03', 57600)]
+elapsed_ms: 59.068
+
+peak vibration per machine
+SQL: SELECT machine, MAX(vib_rms) AS peak_vib FROM readings GROUP BY machine
+rows: [('cnc-01', 2.398), ('cnc-02', 3.168), ('cnc-03', 2.55)]
+elapsed_ms: 48.145
+
+readings above alarm threshold
+SQL: SELECT COUNT(*) AS alarms FROM readings WHERE vib_rms > 2.0
+rows: [(11714,)]
+elapsed_ms: 7.488
+
+original AI query (evening only)
+SQL: SELECT machine, ROUND(AVG(spindle_load), 2) AS avg_spindle_load
+        FROM readings
+        WHERE time(ts) > '18:00:00'
+        GROUP BY machine
+        ORDER BY avg_spindle_load DESC
+rows: [('cnc-03', 60.43), ('cnc-01', 60.37), ('cnc-02', 60.36)]
+elapsed_ms: 24.634
+EXPLAIN QUERY PLAN:
+(7, 0, 216, 'SCAN readings')
+(12, 0, 0, 'USE TEMP B-TREE FOR GROUP BY')
+(52, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')
+
+full night shift [18:00, 06:00)
+SQL: SELECT machine, COUNT(*) AS night_readings, ROUND(AVG(spindle_load), 2) AS avg_load
+        FROM readings
+        WHERE time(ts) >= '18:00:00' OR time(ts) < '06:00:00'
+        GROUP BY machine ORDER BY avg_load DESC, machine
+rows: [('cnc-02', 28800, 60.21), ('cnc-03', 28800, 60.2), ('cnc-01', 28800, 60.18)]
+elapsed_ms: 47.529
+Boundary checks passed: [('17:59:59', 0), ('18:00:00', 1), ('00:00:00', 1), ('05:59:59', 1), ('06:00:00', 0)]
+EXPLAIN QUERY PLAN:
+(7, 0, 216, 'SCAN readings')
+(15, 0, 0, 'USE TEMP B-TREE FOR GROUP BY')
+(58, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')

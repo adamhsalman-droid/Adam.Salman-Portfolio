@@ -2,7 +2,7 @@
 ====================================================================
 RUN CONTEXT
 ====================================================================
-Python: 3.13.5; SQLite: 3.46.1; OS: Linux
+Python: 3.14.10; SQLite: 3.54.1; OS: Linux
 Generated on this execution environment; timings are machine-dependent.
 
 ====================================================================
@@ -52,9 +52,12 @@ TASK 3: triggers and timing
 Alarm fired: (2, '2026-03-01 09:00:00', 2.7, 'vibration over 2.0 mm/s')
 Audit fired: (12, 2.7, 1.4)
 No-op update caused no extra audit row.
-Without alarm trigger: 3 runs (ms) 9.9, 10.1, 10.2; median 10.1 ms; alarms 0
-With alarm trigger: 3 runs (ms) 16.9, 18.7, 18.6; median 18.6 ms; alarms 2664
-Median trigger overhead on this environment: 8.5 ms / 10000 rows (1.84x).
+A correction crossing 2.0 raised one more alarm; replay added no alarm or audit row.
+REJECTED | edit audit | IntegrityError: audit is append-only
+REJECTED | erase audit | IntegrityError: audit is append-only
+Without alarm trigger: 3 runs (ms) 5.7, 5.8, 6.2; median 5.8 ms; alarms 0
+With alarm trigger: 3 runs (ms) 11.8, 11.7, 11.8; median 11.8 ms; alarms 2664
+Median trigger overhead on this environment: 6.0 ms / 10000 rows (2.02x).
 
 ====================================================================
 TASK 4: view and read-only access
@@ -64,7 +67,7 @@ machine_health: ('cnc-01', 'vib_rms', 1.4, 1)
 chmod 444 equivalent: -r--r--r--
 mode=ro SELECT COUNT(*): 12
 REJECTED | mode=ro DELETE | OperationalError: attempt to write a readonly database
-Ordinary connection could write despite chmod 444 (privileged/OS-dependent); rolled back.
+Ordinary connection with chmod 444 rejected write: attempt to write a readonly database
 Restored original file permissions.
 
 ====================================================================

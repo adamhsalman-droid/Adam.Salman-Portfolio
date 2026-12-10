@@ -76,7 +76,7 @@ These statements are a teaching demonstration, **not** a safe production migrati
 The `part` table has **10**, not 40, rows because the supplied generator uses `k` from 1 to 10 in `P-` + `(k % 40)+1`: despite the modulo 40, only 10 distinct part numbers are generated.
 
 - **1NF:** each cell holds one atomic part ID instead of a comma-separated list.
-- **2NF:** move `part_price`, which depends on part_no alone, out of the composite `(job_id, part_no)` relation.
+- **2NF:** split both partial dependencies of `(job_id, part_no)`. Move price to `part`. Move the job’s machine, technician and date to `job`. The bridge keeps only the job–part pair.
 - **3NF:** move the transitive dependency `machine_id → site` into the machine table (rather than copying site across job-part rows).
 
 ## Round 4 — Race it

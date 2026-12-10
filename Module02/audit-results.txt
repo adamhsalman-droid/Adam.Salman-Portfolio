@@ -1,0 +1,44 @@
+Legacy audit | Python 3.14.10 | SQLite 3.54.1
+
+SELECT m.job_id, m.machine_name FROM maint_job m
+LEFT JOIN machine x ON m.machine_name = x.machine_name WHERE x.machine_name IS NULL
+(3, 'cnc-05')
+
+SELECT part_no, COUNT(*) AS copies FROM part GROUP BY part_no HAVING COUNT(*) > 1
+('P-1003', 2)
+
+SELECT part_no, unit_price FROM part WHERE unit_price < '15'
+('P-1001', '12.50')
+
+SELECT part_no, unit_price FROM part WHERE CAST(unit_price AS REAL) < 15
+('P-1001', '12.50')
+('P-1003', '9.90')
+('P-1003', '9.90')
+
+SELECT machine_name, installed FROM machine
+WHERE installed NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+('RANDOM-NAME', 'unknown')
+
+SELECT j.job_id, p.description FROM maint_job j JOIN part p ON p.part_no=j.parts_used
+(2, 'Coolant filter')
+(2, 'Coolant filter')
+(3, 'Ball bearing 6203')
+
+SELECT job_id,parts_used,
+LENGTH(parts_used)-LENGTH(REPLACE(parts_used,',',''))+1 AS n_parts FROM maint_job
+(1, 'P-1001,P-1002', 2)
+(2, 'P-1003', 1)
+(3, 'P-1001', 1)
+(4, None, None)
+
+SELECT machine_name, COUNT(*) FROM maint_job GROUP BY machine_name
+('cnc-01', 2)
+('cnc-02', 1)
+('cnc-05', 1)
+
+Contract checks in the same environment
+PASS: Pydantic rejected serial without SN- prefix
+PASS: SQLite foreign key rejected orphan job
+PASS: SQLite rejected price -1
+PASS: SQLite rejected price 'free'
+PASS: corrected schema created

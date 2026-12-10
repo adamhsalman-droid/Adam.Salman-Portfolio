@@ -1,5 +1,5 @@
-Module 06b — locally reproduced evidence (not the user's own computer)
-Python 3.13.5 | SQLite 3.46.1 | OS Linux-6.18.57-x86_64-with-glibc2.41
+Module 06b — local experiments on the verification host
+Python 3.14.10 | SQLite 3.54.1 | OS Linux-6.18.64-x86_64-with-glibc2.41
 Engine timings depend on OS, storage, caching and Python/shelve backend.
 
 $ python Module06b/json_bench.py
@@ -20,8 +20,8 @@ PASS: SQLite fallback only; shared PostgreSQL experiment still pending
 
 $ python Module06b/kv_compare.py
 sessions: 20000; shelve backend: dbm.sqlite3
-shelve set=3.957s get=0.100s
-SQLite set=0.027s get=0.095s
-SQLite GROUP BY per city: [('city:0', 5000, 25), ('city:1', 5000, 25), ('city:2', 5000, 25), ('city:3', 5000, 25)]; 8.8ms
-shelve full Python scan: {'city:0': 5000, 'city:1': 5000, 'city:2': 5000, 'city:3': 5000}; 119.0ms
+shelve set=11.153s get=0.080s
+SQLite set=0.022s get=0.075s
+SQLite GROUP BY per city: [('city:0', 5000, 25), ('city:1', 5000, 25), ('city:2', 5000, 25), ('city:3', 5000, 25)]; 6.7ms
+shelve full Python scan: {'city:0': 5000, 'city:1': 5000, 'city:2': 5000, 'city:3': 5000}; 73.3ms
 PASS: 20,000 matching keys and four groups; timings are host-specific

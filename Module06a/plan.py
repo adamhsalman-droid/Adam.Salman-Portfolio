@@ -1,5 +1,6 @@
 """Round 4: show measured DuckDB operators and SQLite's access prediction."""
 from __future__ import annotations
+import os
 import sqlite3
 from pathlib import Path
 import duckdb
@@ -12,7 +13,7 @@ HISTORY = HERE / 'history.db'
 def main():
     if not PARQUET.exists() or not HISTORY.exists():
         raise SystemExit('Run prepare.py and to_parquet.py first.')
-    path = "'" + PARQUET.as_posix().replace("'", "''") + "'"
+    path = "'" + Path(os.path.relpath(PARQUET)).as_posix().replace("'", "''") + "'"
     sql = '''SELECT machine_id, site, technician, SUM(part_price) AS cost
              FROM read_parquet(''' + path + ''') GROUP BY machine_id, site, technician'''
     with duckdb.connect() as dk:

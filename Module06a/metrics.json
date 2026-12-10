@@ -1,0 +1,59 @@
+{
+  "race": {
+    "dashboard": {
+      "sqlite_ms": 1282.569,
+      "duckdb_ms": 15.103,
+      "sqlite_range_ms": [
+        1262.0,
+        1312.457
+      ],
+      "duckdb_range_ms": [
+        13.349,
+        16.416
+      ],
+      "sqlite_over_duckdb": 84.923,
+      "runs": 5
+    },
+    "monthly": {
+      "sqlite_ms": 1575.243,
+      "duckdb_ms": 16.226,
+      "sqlite_range_ms": [
+        1478.9,
+        1627.393
+      ],
+      "duckdb_range_ms": [
+        13.952,
+        19.772
+      ],
+      "sqlite_over_duckdb": 97.08,
+      "runs": 5
+    },
+    "indexed_day": {
+      "sqlite_ms": 0.844,
+      "duckdb_ms": 1.941,
+      "sqlite_range_ms": [
+        0.743,
+        0.939
+      ],
+      "duckdb_range_ms": [
+        1.909,
+        3.385
+      ],
+      "sqlite_over_duckdb": 0.435,
+      "runs": 5
+    }
+  },
+  "boundary": {
+    "n": 1000,
+    "sqlite_insert_ms": 0.873,
+    "sqlite_lookup_ms": 1.062,
+    "duckdb_insert_ms": 720.635,
+    "duckdb_lookup_ms": 456.356,
+    "duckdb_executemany_insert_ms": 486.686
+  },
+  "compression": {
+    "snappy_bytes": 2323412,
+    "zstd_bytes": 1367276,
+    "zstd_vs_snappy_percent": 58.8
+  }
+}

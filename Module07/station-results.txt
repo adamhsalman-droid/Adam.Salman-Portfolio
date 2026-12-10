@@ -1,0 +1,27 @@
+Linux | Python 3.14.10 | SQLite 3.54.1
+Shift: pilot-01
+Station       Finished  Waiting  In process  Avg wait (min)
+assembly           373        0           0            0.00
+inspection         373        0           0            0.00
+machining          373      226           1           84.59
+packing            293        0           1            0.00
+preparation        600        0           0            0.00
+PASS: 5 identical rows after each of seven refreshes
+live: 1.270 ms median (range 1.224–1.954)
+copy: 0.011 ms median (range 0.011–0.014)
+refresh incl. commit: 1.302 ms median (range 1.260–1.468)
+Live plan
+  MATERIALIZE stations
+  SCAN 5 CONSTANT ROWS
+  MATERIALIZE work
+  SEARCH s USING INDEX sqlite_autoindex_shift_1 (shift_id=?)
+  SCAN p
+  SEARCH o USING INDEX sqlite_autoindex_operation_1 (part_id=?)
+  USE TEMP B-TREE FOR GROUP BY
+  SEARCH s USING COVERING INDEX sqlite_autoindex_shift_1 (shift_id=?)
+  SCAN stations
+  BLOOM FILTER ON w (shift_id=? AND station=?)
+  SEARCH w USING AUTOMATIC COVERING INDEX (shift_id=? AND station=?) LEFT-JOIN
+  USE TEMP B-TREE FOR ORDER BY
+Copy plan
+  SEARCH station_report USING PRIMARY KEY (shift_id=?)

@@ -1,19 +1,14 @@
-Here are all the reflections, one for each class session.
-Make sure you plan some time (<10min) on the day of the session
-to remember interesting points of the session.
+# Reflection log · Adam Salman
 
-They will be named ref01.md to refnn.md
+| Module | Entry |
+|---|---|
+| 01 | [What counts as an overnight reading?](ref01.md) |
+| 02 | [Finding the missing relationship in an old schema](ref02.md) |
+| 03 | [Checking what an index actually changes](ref03.md) |
+| 04 | [Replaying a sensor reading](ref04.md) |
+| 05 | [One site edit, 4,000 reporting rows](ref05.md) |
+| 06a | [Choosing where to run the historical report](ref06a.md) |
+| 06b | [What happened when the class server stopped](ref06b.md) |
+| 07 | [RheinWerk · my reporting-copy decision](ref07.md) |
 
-As a reminder, we expect the following in a reflection:
-
-- What is your take-away, what do you want to remember, what would be your advice?
-  Take-away can be small summary, but better outstanding points.
-- What was good?
-- What was difficult, where did you struggle?
-- Was there any good/fun “struggling”/exploration?
-  Any show stoppers – anything where you should reach out to peers or instructors? 
-- How was your interaction with peers/instructors?
-- Help and extra work
-  - Who helped you, gave feedback, was it valuable?
-  - Who did you help, gave feedback to?
-  - Did you present, implement, made a PR, or fix something that was crucial for the class in itself?
+[Module guides and evidence](../README.md)

@@ -1,56 +1,34 @@
-# Module 03 — LLM-Assisted SQL & Query Profiling
+# Module 03 — SQL Verification and Query Profiling
 
-This module follows the [HSBI course instructions](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/03-llm-assisted-sql-and-query-profiling.md), uses the **same warehouse schema and dataset** as [Mohamed Nassar's work](https://github.com/nassarrrrr/M.Nassar-HSBI-Database-Portofolio/tree/main/Module03), and is consistent with [Mohamed Hamed's Module 3 reflection](https://github.com/mbahnasy426/Mohamed-Hamed/blob/main/Reflections/ref03.md). Scripts and explanations are maintained in this portfolio; numerical timings should be measured on each machine.
+## Learning goals
 
-## Learning-goal evidence
+| What I should be able to do | Where to see it |
+|---|---|
+| Build joins, grouped reports, subqueries and window functions. | [City revenue](llm_query.sql) and [three late-order queries](stretcher_queries.sql) |
+| Read SCAN, SEARCH, covering indexes and temporary B-trees. | [Query plans](results.txt) and [study notes](sql-notes.md) |
+| Benchmark an index and explain when it helps. | [Benchmark](bench.py) and [measured medians](results.txt) |
+| Verify AI-assisted SQL, including edge cases. | [Known-answer test and date boundary](run_module3.py) |
+| Protect a lookup with bound parameters and explain the risk of concatenation. | [Bound-name regression](run_module3.py) and [study notes](sql-notes.md) |
 
-| Goal | My evidence |
-| --- | --- |
-| Advanced DQL: joins, groups, subqueries and windows | [AI-assisted query](llm_query.sql), [optional rewrites](stretcher_queries.sql) |
-| Explain SCAN, SEARCH, COVERING, and temp B-trees | [Recorded query plans](results.txt), [study notes](sql-notes.md) |
-| Measure index effects with medians and negative tests | [Benchmark code](bench.py), [results](results.txt) |
-| Check AI-generated SQL for accuracy, performance and edge cases | [Runner assertions](run_module3.py), [correctness notes](sql-notes.md) |
-| Demonstrate SQL injection and the safe fix | [Injection demonstration](injection_demo.py), [results](results.txt) |
-| Translate SQL into relational algebra | [Algebra notes](algebra.md) |
+[Professor’s module](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/03-llm-assisted-sql-and-query-profiling.md) · [Reflection](../Reflections/ref03.md) · [Portfolio](../README.md)
 
-## Completed in the reproducible scripts
+## Tasks
 
-- **Pod study Task A:** predict and inspect scans/searches on the Module02 sample, with and without an index.
-- **Task B:** write the algebra translation and compare to SQL.
-- **Task 1:** run the AI-assisted city report, compare its entire result to the provided reference, examine a real query plan, and prove the no-orders edge case.
-- **Task 2:** measure dashboard and single-day lookup at four indexing stages. Three runs per stage, medians, and batched small query. Save the actual plans.
-- **Task 3:** show a malicious name string returning 2,000 customers in an intentionally unsafe query and zero with a bound parameter; demonstrate apostrophe crash.
-- **Task 4:** translate the query into σ, π, ⋈ and γ.
-- **Optional Task 5:** run and compare aggregation, correlated subquery, and window function versions of a late-orders report.
+| Professor’s task | Portfolio evidence |
+|---|---|
+| [A · Plan safari](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/03-llm-assisted-sql-and-query-profiling.md?plain=1#L117) | [Predictions and actual plans](results.txt) |
+| [B · Algebra check](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/03-llm-assisted-sql-and-query-profiling.md?plain=1#L130) | [Technician selection](algebra.md) |
+| [C · Compare with another pod](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/03-llm-assisted-sql-and-query-profiling.md?plain=1#L136) | [Questions and exchange status](sql-notes.md) |
+| [1 · Check the AI query](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/03-llm-assisted-sql-and-query-profiling.md?plain=1#L219) | [Query](llm_query.sql) and [reference and hand-calculated checks](run_module3.py) |
+| [2 · Benchmark indexes](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/03-llm-assisted-sql-and-query-profiling.md?plain=1#L249) | [Benchmark code](bench.py) and [plans and timings](results.txt) |
+| [3 · Protect the customer lookup](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/03-llm-assisted-sql-and-query-profiling.md?plain=1#L300) | [Quoted-name and unknown-name checks](results.txt) and [implementation](injection_demo.py) |
+| [4 · Translate SQL into algebra](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/03-llm-assisted-sql-and-query-profiling.md?plain=1#L339) | [City revenue derivation](algebra.md) |
+| [5 · Optional query rewrites](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/03-llm-assisted-sql-and-query-profiling.md?plain=1#L343) | [Three late-order reports](stretcher_queries.sql) and [equality check](results.txt) |
 
-**Not done by a script:** Task C (talking to a neighboring pod), real in-class discussion/curiosity swap, or any Discord post. Add honest evidence only when it happens.
+## Reproduce the warehouse
 
-## How to run in VS Code (PowerShell)
-
-From your portfolio repository root:
-
-```powershell
-git pull --ff-only origin main
+```sh
 uv run python Module03/run_module3.py
-uv run python Module03/injection_demo.py
 ```
 
-The runner rebuilds `Module03/warehouse.db` from [setup.sql](setup.sql), verifies 2,000 customers / 500 products / 60,000 orders / 240,000 order lines, then saves the real plans and timings to `Module03/results.txt`. If you want only SQL setup, run:
-
-```powershell
-sqlite3 Module03/warehouse.db ".read Module03/setup.sql"
-```
-
-`warehouse.db` is ignored by Git. The committed `results.txt` records an **independent verification of the same queries** in an execution environment, **not a direct log from this runner or a benchmark observed on the student's Windows machine**. Running the runner on your PC overwrites the file with its direct local evidence. Run the command on your own machine before presenting times to the professor; timings and some query plans may vary by SQLite version.
-
-## To explain it to the professor
-
-"I used an AI-assisted SQL query to calculate customer counts and revenue by city. I compared its results with the course query and inspected EXPLAIN QUERY PLAN. I benchmarked several indexes, including a negative example where an index was not used. I demonstrated why SQL input must use bound parameters, then translated a query into relational algebra."
-
-## Pod compatibility
-
-- [Adam Salman](https://github.com/adamhsalman-droid/Adam.Salman-Portfolio): reproducible Module 3 scripts, checking and documentation.
-- [Mohamed Nassar](https://github.com/nassarrrrr/M.Nassar-HSBI-Database-Portofolio/tree/main/Module03): warehouse benchmark and injection demo; same dataset and principles.
-- [Mohamed Hamed](https://github.com/mbahnasy426/Mohamed-Hamed/blob/main/Reflections/ref03.md): learning notes on relational algebra, SCAN vs SEARCH, and AI checking.
-
-[Main portfolio](../README.md) · [Reflection 03](../Reflections/ref03.md) · [Study notes](sql-notes.md).
+The runner rebuilds the synthetic warehouse. One buyer with two order lines worth 32.50 tests distinct customer counts. A line from 1 January 2026 must stay out of the 2025 report. The date index took the single-day lookup from 2.331 ms to 0.072 ms in this run. The annual dashboard still needed most of the data. [Full results](results.txt)

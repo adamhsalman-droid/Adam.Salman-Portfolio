@@ -72,4 +72,4 @@ A machine has a stable identifier and unique serial number. Every maintenance jo
 
 `part_no` is a **natural key** (business meaning). `machine_id` is a **surrogate key** (synthetic stable ID); `serial_no` remains UNIQUE. Pydantic in [contract.py](contract.py) checks the serial prefix and field types at the **application** boundary. SQLAlchemy produces PK/UNIQUE/FK constraints for the **database**, so invalid links are rejected even if another application connects. SQLite requires `PRAGMA foreign_keys=ON` per connection.
 
-Note: the transitional contract does not yet enforce nonnegative `unit_price` or split `technician` into its own table. Those are additional improvements, not results already proven here.
+The generated SQLite schema checks that the stored price is numeric and nonnegative. Technician remains a text field in this version. [Generated DDL](corrected-schema.sql) · [Contract checks](audit-results.txt)

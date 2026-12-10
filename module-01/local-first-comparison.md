@@ -16,16 +16,13 @@ For the three-machine telemetry exercise, embedded SQLite avoids running a dedic
 
 The saved [query-results.txt](query-results.txt) records a local SQLite database of **172,800 rows** and **10,526,720 bytes**, with real query times and an `EXPLAIN QUERY PLAN`. For example, a recorded run of the average-spindle-load query took **27.656 ms** on the original machine, with a full `SCAN readings`. This is one run, not a reliable benchmark or a comparison with a server.
 
-## What is not yet proven
+## What changed when we used a server
 
-There is **no measured client/server baseline** here. To compare fairly, import the same rows into a local or network PostgreSQL instance; run equivalent queries at least three times on both systems; record median elapsed time, hardware, network setup and query plans. Do not describe an untested server result as evidence.
+The telemetry experiment shows that one local application could scan all 172,800 rows without a database service. Later in the course, two browsers updated the same PostgreSQL machine record and observed the shared counter at 3. When the instructor stopped the service, queries failed until restart. This is a practical reason to choose a server for shared writers and a local file for the single-machine dashboard. [Module 6b classroom observations](../Module06b/engine-notes.md)
 
-## Reproduce and verify
+## Timing comparison limit
 
-1. Run [generate_telemetry.py](generate_telemetry.py), [load_telemetry.py](load_telemetry.py) and [query_telemetry.py](query_telemetry.py).
-2. Inspect [query-results.txt](query-results.txt) as the previously saved output.
-3. Use [parameter-demo.py](parameter-demo.py) to see a bound parameter in a read query.
-4. Add a genuine server comparison only after running it.
+The telemetry timings apply to the embedded SQLite run. The classroom PostgreSQL exercise used a different table, so its observations support the choice of deployment rather than a speed ranking. A like-for-like PostgreSQL telemetry timing is still open.
 
 ## Would the cloud cost money?
 

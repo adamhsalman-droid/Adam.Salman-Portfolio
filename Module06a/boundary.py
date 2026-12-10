@@ -39,15 +39,21 @@ def measure_duckdb():
     con = duckdb.connect()
     con.execute('CREATE TABLE s(id INTEGER PRIMARY KEY, k TEXT, v DOUBLE)')
     def insert():
+        con.execute('BEGIN TRANSACTION')
         for row in ROWS:
             con.execute('INSERT INTO s VALUES (?, ?, ?)', row)
+        con.commit()
     ins = ms(insert)
     def lookup():
         for i in range(N):
             assert con.execute('SELECT v FROM s WHERE id = ?', (i,)).fetchone() == (i*1.5,)
     look = ms(lookup)
     con.execute('CREATE TABLE batch(id INTEGER PRIMARY KEY, k TEXT, v DOUBLE)')
-    batch = ms(lambda: con.executemany('INSERT INTO batch VALUES (?, ?, ?)', ROWS))
+    def insert_batch():
+        con.execute('BEGIN TRANSACTION')
+        con.executemany('INSERT INTO batch VALUES (?, ?, ?)', ROWS)
+        con.commit()
+    batch = ms(insert_batch)
     assert con.execute('SELECT COUNT(*) FROM batch').fetchone()[0] == N
     con.close()
     return ins, look, batch
@@ -59,7 +65,7 @@ def main():
     results = {'n': N, 'sqlite_insert_ms': si, 'sqlite_lookup_ms': sl,
                'duckdb_insert_ms': di, 'duckdb_lookup_ms': dl,
                'duckdb_executemany_insert_ms': batch}
-    print(f'Round 5 | {N:,} inserts: SQLite {si} ms | DuckDB {di} ms')
+    print(f'Round 5 | {N:,} single-row inserts in one transaction per engine: SQLite {si} ms | DuckDB {di} ms')
     print(f'Round 5 | {N:,} primary-key lookups: SQLite {sl} ms | DuckDB {dl} ms')
     print(f'Round 5 | {N:,} DuckDB inserts via executemany: {batch} ms')
     old = json.loads(METRICS.read_text(encoding='utf-8')) if METRICS.exists() else {}

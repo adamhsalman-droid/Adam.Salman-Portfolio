@@ -66,7 +66,7 @@ with sqlite3.connect(HERE / "polyglot.db") as con:
         matched = con.execute(f"SELECT COUNT(*) FROM device WHERE {predicate}").fetchone()[0]
         description = " | ".join(row[3] for row in plan)
         print(f"{label}: count={matched}; plan={description}")
-        assert matched > 0
+        assert matched == 334, (label, matched)
         if label.startswith("indexed"):
             assert "USING INDEX ix_device_vendor" in description
         else:

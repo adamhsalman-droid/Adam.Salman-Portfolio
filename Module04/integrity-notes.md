@@ -29,6 +29,7 @@ A `CHECK` cannot generally verify another table's data in SQLite; a foreign key 
 
 - `trg_vib_alarm` runs **AFTER INSERT** when the sensor's metric is `vib_rms` and `NEW.value > 2.0`.
 - `trg_reading_audit` records `OLD.value` and `NEW.value` **only when they differ**. The alarm was produced by 2.7, and the update to 1.4 produced an audit row.
+- On a correction that first crosses the limit, `trg_vib_alarm_correction` adds an alarm. The test replays the same correction and checks that the alarm and audit counts stay unchanged. Update and delete triggers also reject attempts to edit existing audit rows.
 - The timing script measures three separate batches of **10,000 readings** with and without the alarm trigger. It uses identical sample data and reports medians; figures depend on CPU, Python and SQLite versions. The alarm variant emits **2,664 alarm rows** by design. Look at [results.txt](results.txt) for actual values.
 - AFTER is a sensible default for a derived alarm because the base reading has been inserted successfully. `BEFORE` is useful for validation and `RAISE(ABORT, ...)`; both BEFORE and AFTER triggers can reject a transaction, but writes in AFTER triggers are rolled back with it.
 

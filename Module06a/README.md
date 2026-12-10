@@ -1,71 +1,33 @@
-# Module 06a — The Analytical Engine (DuckDB)
+# Module 06a — DuckDB and the Analytical Copy
 
-**Portfolio:** Adam Salman · HSBI Databases · reproducible independent lab.
+## Learning goals
 
-Official instructions: [Module 6a, DuckDB Analytical Engine](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/06a-duckdb-analytical-engine.md). The six-round structure and filenames match the professor's studio and the [Task Pod's Module06a](https://github.com/nassarrrrr/M.Nassar-HSBI-Database-Portofolio/tree/main/Module06a). This is **Module 6a**, not Module 6b (the later polyglot persistence session).
-
-## Learning goals — what each piece proves
-
-| Learning goal | Evidence in this folder |
+| What I should be able to do | Where to see it |
 |---|---|
-| 1. Move a SQLite table reproducibly to Parquet | `prepare.py`, `to_parquet.py`, matching row counts and sums |
-| 2. Compare same aggregates honestly | `race.py`: equal answers, warm-up, five interleaved median runs, min–max spread |
-| 3. Interpret analytical execution plans | `plan.py`: DuckDB `EXPLAIN ANALYZE` alongside SQLite `EXPLAIN QUERY PLAN` |
-| 4. Say when DuckDB is the **wrong** engine | `boundary.py`: 1,000 row-by-row inserts, indexed lookups and a batch variant |
-| 5. Design a refreshing analytical copy | `refresh.py --check`, the updated `memo.md` and `duckdb-notes.md` |
+| Export SQLite history to Parquet reproducibly. | [Build](prepare.py), [export](to_parquet.py) and [count and total](results.txt) |
+| Compare equivalent aggregates using interleaved runs and medians. | [Race](race.py) and [measurements](metrics.json) |
+| Read EXPLAIN ANALYZE and identify the costly operation. | [Plan](plan.py) and [operator times](results.txt) |
+| Measure a workload where SQLite wins. | [Single-row writes and lookups](boundary.py) and [indexed-day result](metrics.json) |
+| Decide what to export and how to keep it fresh. | [Memo](memo.md) and [checked refresh](refresh.py) |
 
-## Run everything
+[Professor’s module](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/06a-duckdb-analytical-engine.md) · [Reflection](../Reflections/ref06a.md) · [Portfolio](../README.md)
 
-From the **existing `Adam.Salman-Portfolio` repository root** (the directory containing `Module05/` and `pyproject.toml`):
+## Tasks
 
-```powershell
-uv sync
+| Professor’s task | Portfolio evidence |
+|---|---|
+| [1 · Build the history](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/06a-duckdb-analytical-engine.md?plain=1#L64) | [Build from Module 5](prepare.py) |
+| [2 · Convert to Parquet](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/06a-duckdb-analytical-engine.md?plain=1#L138) | [Export and reconcile](to_parquet.py) |
+| [3 · Race the engines](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/06a-duckdb-analytical-engine.md?plain=1#L189) | [Benchmark](race.py) and [five-run medians](metrics.json) |
+| [4 · Read the plan](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/06a-duckdb-analytical-engine.md?plain=1#L262) | [DuckDB and SQLite plans](results.txt) |
+| [5 · Find the boundary](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/06a-duckdb-analytical-engine.md?plain=1#L317) | [Equal-transaction write test and lookups](boundary.py) |
+| [6 · Make the decision](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/06a-duckdb-analytical-engine.md?plain=1#L381) | [Measured recommendation](memo.md) |
+| [7 · Homework](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/06a-duckdb-analytical-engine.md?plain=1#L469) | [Snappy versus zstd](compress.py), [refresh](refresh.py) and [two successful passes](results.txt) |
+
+## Reproduce the analytical copy
+
+```sh
 uv run python Module06a/run_module6a.py
 ```
 
-If `Module05/normalize.db` has been removed, the runner first regenerates it with your `Module05/run_module5.py` if available. You can also do this explicitly:
-
-```powershell
-uv run python Module05/run_module5.py
-```
-
-The runner does not delete the Module 05 database; `prepare.py` only rebuilds Module 6a's own `history.db`. Expect the history to contain **2,000,000** rows, expanded from 200,000 original rows by shifting dates 0–9 times by 91 days.
-
-The results from **your own computer** are written to `Module06a/results.txt` and `Module06a/metrics.json`; after success the memo is filled with actual measured timing values. Only then should you present your own timings as evidence.
-
-## The professor's six rounds
-
-| Round | Script | Output and check |
-|---|---|---|
-| 1 · Build | `prepare.py` | `history.db`, `report_jobpart.csv`; exactly 2 million SQLite rows |
-| 2 · Convert | `to_parquet.py` | `report_history.parquet`; equal count and sum of `part_price` |
-| 3 · Race | `race.py` | Equal result sets; SQLite vs DuckDB medians for dashboard/monthly; indexed one-day query |
-| 4 · Plan | `plan.py` | DuckDB operator and row-count evidence; SQLite scan/index plan |
-| 5 · Boundary | `boundary.py` | 1,000 SQLite and DuckDB single-row insert + lookup timings; DuckDB batch inserts |
-| 6 · Decide | runner generates `memo.md` | 6–8-sentence recommendation to Lea Winter and Yasmin Kaya, using measured values |
-
-**Core homework:** `compress.py` compares Snappy and zstd Parquet copies and verifies equal rows/price totals. **Intense-track homework:** the runner calls `refresh.py --check` twice to prove the refresh is repeatable, refusing to publish mismatched counts/sums.
-
-## Optional portfolio navigation update
-
-After copying the files, run `uv run python Module06a/update_portfolio_readme.py` to add the Module 06a links to your existing root `README.md`. This is idempotent and does not alter Modules 01–05.
-
-## Important correctness details
-
-- SQLite uses `strftime('%Y-%m', done_on)`, but DuckDB uses `strftime(done_on, '%Y-%m')`. The official sample reuses a DuckDB expression in SQLite; that accidentally returns NULL month groups. Our `race.py` fixes this and **refuses to benchmark if the outputs differ**.
-- Timings vary by device, cache, DuckDB version, operating system and background load; median + range and exact answer checks prevent misleading claims.
-- `SUM(part_price)` and row count are basic checks, **not** a cryptographic fingerprint of each row. A stronger production reconciliation should compare keys/partitions and report freshness.
-- Do **not** commit generated `.db`, `.csv`, `.parquet`, `__pycache__` or virtual environments. The existing portfolio `.gitignore` already excludes them.
-- `results.txt`, `metrics.json`, `memo.md`, the scripts, and `duckdb-notes.md` are small evidence files that **can** be committed after a successful run.
-
-## Explain it in three sentences
-
-1. SQLite is the operational system: it handles small, frequent transactions well.
-2. DuckDB can scan and group two million historical rows efficiently from columnar, compressed Parquet, without locking the operational SQLite writer for a long report.
-3. Keep a timed, checked refresh to prevent reporting stale history; do not pretend DuckDB is best for every workload.
-
-**Reflection:** [Reflections/ref06a.md](../Reflections/ref06a.md). **Reference teammate:** [Nassar Module06a scripts](https://github.com/nassarrrrr/M.Nassar-HSBI-Database-Portofolio/tree/main/Module06a).
-
-### Limits and attendance
-
-These scripts are independent reproducible exercises. Running them does **not** establish completion of the professor's nearest-pod discussions or an in-person check-in. Record those separately when they actually happen.
+The runner rebuilds the Module 5 source if needed. The dashboard returned 350 groups and the monthly query returned 1,500 in both engines. In the recorded Linux run, DuckDB scanned four columns across 2 million rows. Its hash grouping reduced those rows to 350 and had the largest displayed operator time. Parallel operator times can exceed the elapsed query time. SQLite won the indexed single-day query. [Execution plans](results.txt) · [Decision memo](memo.md)

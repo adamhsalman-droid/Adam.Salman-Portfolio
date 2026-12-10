@@ -4,7 +4,7 @@
 
 SQL: `SELECT * FROM maint_job WHERE technician = 'Beier'`
 
-Relational algebra: **σ[technician = 'Beier'](maint_job)**.
+Relational algebra: $\sigma_{\text{technician} = \text{'Beier'}}(\text{maint_job})$.
 
 There is no explicit π (projection) because `SELECT *` keeps all columns.
 

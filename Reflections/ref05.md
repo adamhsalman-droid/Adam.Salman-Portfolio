@@ -8,7 +8,7 @@ I implemented Ulno's seven-round Module 5 workflow in `Module05/`. I generated 2
 
 ## What surprised me
 
-A denormalized report does not automatically win by a huge factor: its wider rows and the choice of index matter. I also learned that removing an index sometimes makes a full-table aggregation faster because the engine avoids index lookups for every row. The update-anomaly price (1 row versus 4,000) is more important than any single laptop timing.
+A denormalized report does not automatically win by a huge factor: its wider rows and the choice of index matter. I also learned that removing an index sometimes makes a full-table aggregation faster because the engine avoids index lookups for every row. The result I can explain most easily is the site change. If the machine moves, there is one fact to change in the source but 4,000 old copies of that fact in the report. [Measured update and storage](../Module05/results.txt)
 
 ## What I checked instead of trusting AI output
 

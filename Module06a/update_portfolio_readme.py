@@ -23,12 +23,14 @@ def main():
     if not README.exists():
         raise SystemExit('Root README.md missing. Run from your existing portfolio.')
     text = README.read_text(encoding='utf-8')
-    if '(Module06a/README.md)' not in text:
-        anchor = '## Module 01 highlights'
-        if anchor not in text:
-            raise SystemExit('README layout not recognized. Add Module 06a link manually.')
-        text = text.replace(anchor, INDEX + '\n' + anchor, 1)
-        print('Added module index link.')
+    if '(Module06a/README.md)' in text:
+        print('Module 06a is already linked.')
+        return
+    anchor = '## Module 01 highlights'
+    if anchor not in text:
+        raise SystemExit('README layout not recognized. Add Module 06a link manually.')
+    text = text.replace(anchor, INDEX + '\n' + anchor, 1)
+    print('Added module index link.')
     if '## Module 06a highlights' not in text:
         anchor = '## Task Pod'
         if anchor not in text:

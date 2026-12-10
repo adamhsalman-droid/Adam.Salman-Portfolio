@@ -42,10 +42,12 @@ SQLite scanned the `readings` table and used temporary B-trees for grouping and 
 
 The AI-generated SQL executed successfully and returned one average per machine in descending order. I compared its output with the saved execution results and inspected `EXPLAIN QUERY PLAN`. However, the prompt's word **overnight** is ambiguous: `time(ts) > '18:00:00'` includes only readings after 18:00 and before midnight, and excludes exactly 18:00 and all after-midnight readings. Therefore, the SQL does **not** cover a complete 18:00–06:00 night shift.
 
-If the intended shift is 18:00–06:00, an appropriate time filter would be:
+For the follow-up test, I defined the night shift as 18:00 inclusive through 06:00 exclusive:
 
 ```sql
 WHERE time(ts) >= '18:00:00' OR time(ts) < '06:00:00'
 ```
 
-This proposed correction has **not** been rerun or timed in the saved evidence, so I do not claim new results for it. The lesson is to test AI-generated SQL, inspect the actual output and query plan, and check whether the query matches the question's intended meaning.
+## Verified correction
+
+On the regenerated seed-42 telemetry, the full shift included **28,800 readings per machine**. The averages were **60.21** for cnc-02, **60.20** for cnc-03 and **60.18** for cnc-01. The first-place machine changed. Explicit checks covered 17:59:59, 18:00:00, midnight, 05:59:59 and 06:00:00. The original timing above belongs to the evening-only query. [Full verification run](night-shift-results.txt) · [Query script](query_telemetry.py)

@@ -1,9 +1,22 @@
-# Module 06b project ticket — bring to Module 7 kickoff
+# Module 6b project ticket · Calibration queue
 
-**Candidate story (proposed by Adam; not a merged-team agreement):** Anke Reuter, the maintenance-data coordinator at Kortmann's Gütersloh plant, needs to decide which machines should be checked for overdue calibration before the next production shift. Vendor records are inconsistent and acquire new JSON fields over time, so the team cannot easily rank machines by urgency. **First query:** “Which active Gütersloh machines have a calibration due date in the next 30 days or already overdue, ordered by due date?” A testable SQL starting point is: `SELECT name, json_extract(meta, '$.calibration_due') AS due FROM device WHERE site = ? AND json_extract(meta, '$.calibration_due') <= ? ORDER BY due;` with bound values for the site and 30-day cutoff. **Data source:** reproducibly generated synthetic machine, site and vendor-JSON data derived from the patterns in Modules 4 and 6b, with a declared fixed random seed; do not include real employee or production records. A minimal Datasette interface can show the query. A future project must add a relational `site` reference and foreign key, `CHECK(json_valid(meta))`, a trigger/generated column, replay-safe UPSERT loader, and before/after `EXPLAIN QUERY PLAN` plus timing and an injection self-test.
+This was my candidate at the end of Module 6b. Our final team selected RheinWerk Components and assigned me its normalized-records and reporting-copy section. [Actual team project](../Module07/README.md)
 
-**Why this fits the professor's Module 7 checklist:** named person and workplace; decision changed by data; a specific first parameterized query; source that can be generated repeatedly. It reuses Modules 2–4 and 6b, and can optionally add a 6a analytical report.
+| Ticket item | Original proposal |
+|---|---|
+| Person | Anke Reuter, a fictional maintenance-data coordinator in Gütersloh |
+| Decision | Which active machines should the technician check before the next shift? |
+| First query | For one site, list active machines already overdue or due within 30 days, earliest deadline first. |
+| Data | Reproducibly generated machine and site records with vendor-specific calibration metadata. |
 
-**At Session 8:** merge into a 4–6-person project team *then* select one story, agree roles in `docs/team.md` and requirements in `docs/requirements.md`. No team assignment, approval, data collection or completed final-project build is claimed here.
+In the proposed schema, `device` would have a site foreign key, an active flag and validated ISO-date metadata. With a bound site ID and inclusive cutoff date, the first query would be:
 
-Course link: [Module 7 — Final Project Studio](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/07-final-project-studio.md).
+```sql
+SELECT name, json_extract(meta, '$.calibration_due') AS due
+FROM device
+WHERE site_id = ? AND active = 1
+  AND json_extract(meta, '$.calibration_due') <= ?
+ORDER BY due, name;
+```
+
+A missing deadline is unknown and needs a separate data-quality check. The Module 6b JSON lab uses a smaller demonstration schema. [Module 6b task](README.md)

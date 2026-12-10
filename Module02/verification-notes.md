@@ -47,7 +47,7 @@ PASS: SQLite foreign key rejected orphan job
 PASS: corrected schema created
 ```
 
-The command generated the corrected schema on the local computer. The repository also contains [corrected-schema.sql](corrected-schema.sql). The passing checks show the *tested* rules work, but do not establish that every possible business rule is already enforced: for example, a nonnegative-price constraint and a separate Technician table are described as potential improvements in [er-audit.md](er-audit.md).
+The command generated the corrected schema on the local computer. The repository also contains [corrected-schema.sql](corrected-schema.sql). Those were the three checks visible on 4 November. In the December verification, the same code-first definition also generated the numeric, nonnegative price constraint and rejected both −1 and a text price. [December checks](audit-results.txt)
 
 ## Documentation boundary
 

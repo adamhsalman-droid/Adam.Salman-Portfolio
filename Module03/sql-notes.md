@@ -16,13 +16,13 @@
 
 **Task A — predictions:** without extra indexes, `technician = 'Beier'`, `machine_name = 'cnc-02'` and `technician LIKE '%ei%'` should all scan. An index on `maint_job(technician)` should help exact-match technician, not machine, and not leading-wildcard LIKE. Verify by running the script; SQLite versions can choose different plans.
 
-**Task B — algebra:** `σ[technician='Beier'](maint_job)` matches the WHERE filter. My longer dashboard translation is in [algebra.md](algebra.md).
+**Task B — algebra:** $\sigma_{\text{technician} = \text{'Beier'}}(\text{maint_job})$ matches the WHERE filter. My longer dashboard translation is in [algebra.md](algebra.md).
 
 **Task 1 — AI check:** ask an LLM for city revenue in 2025 with distinct customer counts; compare its output with the course reference using an exact result assertion. Important edge case: an inner join excludes a city if it has no orders.
 
 **Task 2 — benchmark:** use at least three runs per step, a median, and a large batch for very fast single-day lookups. Indexes are helpful only when they let SQLite skip enough work. Measure rather than assume; local results are in [results.txt](results.txt).
 
-**Task 3 — safety:** a crafted input `' OR '1'='1` makes the vulnerable string-concatenation query return every customer. SQL parameters (`?`) send the text separately, so the input cannot become SQL. Hand-escaping apostrophes fails for numeric contexts and other cases.
+**Task 3 — safety:** Building SQL from a name lets punctuation change the statement. The protected lookup keeps the SQL fixed and supplies the name as a bound value. The automated test inserts O'Brien, finds exactly that customer and also checks an unknown name. [Verification output](results.txt)
 
 **Task 4 — algebra:** JOIN corresponds to ⋈, WHERE to σ, SELECT to π, grouping to γ. Classic relational algebra does not include ORDER BY.
 

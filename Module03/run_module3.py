@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from bench import DASHBOARD, plan, run_benchmark
-from injection_demo import demonstrate
+from injection_demo import safe
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -98,6 +98,14 @@ def main() -> None:
             empty_city_present = any(row[0] == "NoOrders" for row in conn.execute(ai_query))
             assert not empty_city_present
             say("Edge case VERIFIED: an inner join omits a city with no orders.")
+            # Two lines for one buyer, and an order just outside the reporting year.
+            conn.executemany("INSERT INTO orders VALUES (?, 3001, ?, 'shipped')",
+                             [(60001, "2025-12-31"), (60002, "2026-01-01")])
+            conn.executemany("INSERT INTO order_line VALUES (?, 1, ?)",
+                             [(60001, 2), (60001, 3), (60002, 10)])
+            test_city = [r for r in conn.execute(ai_query) if r[0] == "NoOrders"]
+            assert test_city == [("NoOrders", 1, 32.5)], test_city
+            say("PASS: 2 + 3 units at 6.50 yield 32.50, one buyer; the 2026 order is excluded.")
         finally:
             conn.execute("ROLLBACK TO no_orders_city")
             conn.execute("RELEASE no_orders_city")
@@ -108,7 +116,17 @@ def main() -> None:
         say("")
 
         say("TASK 3 - SQL INJECTION")
-        say(demonstrate())
+        # A real apostrophe is a good regression case for a literal-name search.
+        conn.execute("SAVEPOINT names")
+        try:
+            conn.execute("INSERT INTO customer VALUES (?, ?, ?)", (3001, "O'Brien", "Test"))
+            assert safe(conn, "O'Brien") == [(3001, "O'Brien")]
+            assert safe(conn, "Customer 1") == [(1, "Customer 1")]
+            assert safe(conn, "missing customer") == []
+            say("PASS: bound lookup returned exactly one quoted name, one ordinary name, and no unknown name.")
+        finally:
+            conn.execute("ROLLBACK TO names")
+            conn.execute("RELEASE names")
         say("")
 
         say("TASK 4 - RELATIONAL ALGEBRA")

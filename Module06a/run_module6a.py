@@ -8,6 +8,7 @@ The 6–8 sentence memo is regenerated from real values only after success.
 """
 from __future__ import annotations
 import json
+import os
 import platform
 import sqlite3
 import subprocess
@@ -30,8 +31,10 @@ def say(msg=''):
 
 def run(script, args=()):
     cmd = [sys.executable, str(HERE / script), *args]
-    say(f'\n$ python Module06a/{script} ' + ' '.join(args))
-    result = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, check=False)
+    say("\n$ " + " ".join(["python", f"Module06a/{script}", *args]))
+    result = subprocess.run(cmd, cwd=ROOT, text=True, encoding="utf-8",
+                            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                            capture_output=True, check=False)
     if result.stdout.strip():
         say(result.stdout.rstrip())
     if result.stderr.strip():

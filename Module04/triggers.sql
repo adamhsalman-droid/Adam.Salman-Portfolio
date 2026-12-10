@@ -34,3 +34,22 @@ BEGIN
     INSERT INTO audit(reading_id, old_value, new_value)
     VALUES (NEW.reading_id, OLD.value, NEW.value);
 END;
+
+-- A corrected reading can first cross the limit during an UPSERT.
+CREATE TRIGGER trg_vib_alarm_correction
+AFTER UPDATE OF value ON reading
+WHEN OLD.value <= 2.0 AND NEW.value > 2.0 AND
+     (SELECT metric FROM sensor WHERE sensor_id = NEW.sensor_id) = 'vib_rms'
+BEGIN
+    INSERT INTO alarm(sensor_id, ts, value, reason)
+    VALUES (NEW.sensor_id, NEW.ts, NEW.value, 'vibration over 2.0 mm/s');
+END;
+
+CREATE TRIGGER trg_audit_no_update BEFORE UPDATE ON audit
+BEGIN
+    SELECT RAISE(ABORT, 'audit is append-only');
+END;
+CREATE TRIGGER trg_audit_no_delete BEFORE DELETE ON audit
+BEGIN
+    SELECT RAISE(ABORT, 'audit is append-only');
+END;

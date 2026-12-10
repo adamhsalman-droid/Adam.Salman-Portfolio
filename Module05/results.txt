@@ -1,8 +1,8 @@
 Module 05 — measured evidence (automatically generated)
-Host: Linux-6.18.57-x86_64-with-glibc2.41
-SQLite: 3.46.1
+Host: Linux-6.18.64-x86_64-with-glibc2.41
+SQLite: 3.54.1
 Database: Module05/normalize.db (retained locally; ignored by Git)
-Build: reused existing database
+Build: created from setup.sql
 
 Round 2 — anomalies
 Update anomaly: one partial edit makes cnc-01 sites disagree: ['Bielefeld', 'Gütersloh']
@@ -20,9 +20,9 @@ Foreign key check: passed
 Normalized/report aggregate results: identical
 
 Round 4 — alternating warm-cache medians (5 runs each)
-Normalized four-table join: 65.164 ms
-Denormalized report table: 57.603 ms
-Ratio normalized/report: 1.13x (above 1 means report is faster)
+Normalized four-table join: 51.332 ms
+Denormalized report table: 45.819 ms
+Ratio normalized/report: 1.12x (above 1 means report is faster)
 Normalized EXPLAIN QUERY PLAN:
   SCAN jp
   SEARCH j USING INTEGER PRIMARY KEY (rowid=?)
@@ -34,11 +34,11 @@ Report EXPLAIN QUERY PLAN:
   USE TEMP B-TREE FOR GROUP BY
 
 Round 5 — site change cnc-02 (changes rolled back)
-Normalized rows touched: 1 (0.275 ms)
-Report rows touched: 4,000 (4.702 ms)
+Normalized rows touched: 1 (0.081 ms)
+Report rows touched: 4,000 (5.538 ms)
 3NF base tables storage: 4071424 bytes
 Report base table storage: 11091968 bytes
-Report query without ix_report_machine: 42.775 ms (5-run median)
+Report query without ix_report_machine: 34.336 ms (5-run median)
 Report plan without index:
   SCAN report_jobpart
   USE TEMP B-TREE FOR GROUP BY

@@ -28,7 +28,7 @@ The operational SQLite database from Module 5 has a denormalized `report_jobpart
 
 Run the **same two questions** against both engines: dashboard aggregate and monthly revenue/parts counts.
 
-**Fair experiment:** warm up each engine once, run five interleaved measurements (reversing start order), report median and min–max range, and check the result groups are identical before comparing time. The output for your actual computer appears in `results.txt` and `metrics.json` after running `run_module6a.py`.
+**Fair experiment:** warm up each engine once, run five interleaved measurements (reversing start order), report median and min–max range, and check the result groups are identical before comparing time. The December Linux run is recorded in [results](results.txt) and [metrics](metrics.json). `COUNT(*)` in the monthly report counts job-part lines. Ten lines can belong to a single job.
 
 **SQL dialect trap:**
 
@@ -49,7 +49,7 @@ If the SQLite parameters are in the wrong order, every month can appear as NULL 
 
 - `EXPLAIN QUERY PLAN` in SQLite is a **predicted** access path; look for `SCAN report_history` and possible `USE TEMP B-TREE FOR GROUP BY`.
 - DuckDB `EXPLAIN ANALYZE` **runs** the query and reports row counts and operator times. Look for `TABLE_SCAN`/`READ_PARQUET`, four projected columns (`machine_id`, `site`, `technician`, `part_price`), a scan processing roughly two million rows, and `HASH_GROUP_BY` above it.
-- Dominant work is scanning/aggregating the 2 million input rows, not reading the small number of final grouped results.
+- In the saved DuckDB plan, READ_PARQUET processes two million rows and HASH_GROUP_BY emits 350 groups. The hash group has the largest operator time in that run. Parallel operator times do not add up to elapsed query time.
 - `SELECT *` changes column projections; the row count alone does not tell us the number of bytes read.
 
 ## Learning goal 4 — find where DuckDB loses
@@ -85,4 +85,4 @@ Use `memo.md` (generated from real results by the runner) to recommend:
 5. What part of the refresh detects a missing day? What failure could pass the count/total check?
 6. If the copy is one day old, should controlling see a warning, yesterday's snapshot, or no report?
 
-**Evidence status:** Code and explanations are prepared. Benchmark values and the completed memo are generated only by executing the runner; no in-class pod discussion is claimed here.
+**Verification:** Both refreshes yielded 2,000,000 rows and a total price of 21,000,000. The decision uses the measured run. The questions above are discussion preparation. [Decision memo](memo.md) · [Refresh runs](results.txt)

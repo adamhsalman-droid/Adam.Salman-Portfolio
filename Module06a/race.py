@@ -18,10 +18,10 @@ FROM {src} WHERE done_on >= '2026-01-01'
 GROUP BY machine_id, site, technician'''
 # IMPORTANT: arguments are reversed between SQLite and DuckDB!
 MONTHLY_SQLITE = '''SELECT strftime('%Y-%m', done_on) AS month, machine_id,
-       COUNT(*) AS jobs, SUM(part_price) AS cost
+       COUNT(*) AS part_lines, SUM(part_price) AS cost
 FROM report_history GROUP BY month, machine_id ORDER BY month, machine_id'''
 MONTHLY_DUCK = '''SELECT strftime(done_on, '%Y-%m') AS month, machine_id,
-       COUNT(*) AS jobs, SUM(part_price) AS cost
+       COUNT(*) AS part_lines, SUM(part_price) AS cost
 FROM {src} GROUP BY month, machine_id ORDER BY month, machine_id'''
 
 

@@ -9,3 +9,9 @@ FROM readings
 WHERE time(ts) > '18:00:00'
 GROUP BY machine
 ORDER BY avg_spindle_load DESC;
+
+-- Verified full night shift including midnight, with exclusive end time.
+SELECT machine, COUNT(*) AS night_readings, ROUND(AVG(spindle_load), 2) AS avg_load
+FROM readings
+WHERE time(ts) >= '18:00:00' OR time(ts) < '06:00:00'
+GROUP BY machine ORDER BY avg_load DESC, machine;

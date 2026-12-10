@@ -18,7 +18,7 @@ A **table** contains related data, a **row** is one record, a **column** is a fi
 ## Evidence
 
 - [Progress screenshot](sql-island-progress.png)
-- [SQL samples captured by the pod](sql-queries.sql)
+- [Telemetry SQL from the later lab](sql-queries.sql)
 - [Module overview and contributions](README.md)
 
 ## Reflection

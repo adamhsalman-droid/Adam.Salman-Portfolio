@@ -172,6 +172,16 @@ def main() -> None:
         assert conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0] == 1
         log("No-op update caused no extra audit row.")
         conn.commit()
+        conn.execute("SAVEPOINT corrected_reading")
+        for value in (2.8, 2.8):
+            conn.execute(UPSERT_SQL, (2, "2026-03-01 09:00:00", value, 1))
+        assert conn.execute("SELECT COUNT(*) FROM alarm").fetchone()[0] == 2
+        assert conn.execute("SELECT COUNT(*) FROM audit").fetchone()[0] == 2
+        log("A correction crossing 2.0 raised one more alarm; replay added no alarm or audit row.")
+        check_rejection(conn, "edit audit", "UPDATE audit SET old_value=0", "append-only")
+        check_rejection(conn, "erase audit", "DELETE FROM audit", "append-only")
+        conn.execute("ROLLBACK TO corrected_reading")
+        conn.execute("RELEASE corrected_reading")
         without, n1 = benchmark(False)
         with_trigger, n2 = benchmark(True)
         assert n1 == 0 and n2 == 2664

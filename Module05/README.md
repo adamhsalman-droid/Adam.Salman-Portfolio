@@ -1,37 +1,33 @@
-# Module 05 — Normalization vs. Denormalization
+# Module 05 — Normalization and Denormalization
 
-Based on the instructor's [seven-round studio](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/05-normalization-vs-denormalization.md). These are **independently reproduced exercises**, not a claim of attending the missed lesson.
+## Learning goals
 
-## One-time setup and verification
+| What I should be able to do | Where to see it |
+|---|---|
+| Identify functional dependencies and a candidate key. | [Job-part dependencies and diagrams](normalization-notes.md) |
+| Explain which anomalies 1NF, 2NF and 3NF remove. | [Anomaly examples](normalization-notes.md) and [schema](setup.sql) |
+| Choose a hot read to denormalize and predict the write cost. | [Reporting query](run_module5.py) and [decision memo](memo.md) |
+| Measure latency, update cost and storage. | [Five-run medians, rows touched and storage](results.txt) |
+| Defend a schema for a particular workload. | [Memo to operations](memo.md) and [RheinWerk application](../Module07/README.md) |
 
-Run from the root of `Adam.Salman-Portfolio`:
+[Professor’s module](https://github.com/iotempire/iotempire-teaching/blob/main/full-classes/hsbi-databases-10d/modules/05-normalization-vs-denormalization.md) · [Reflection](../Reflections/ref05.md) · [Portfolio](../README.md)
 
-```powershell
-uv sync
+## Tasks
+
+| Professor’s task | Portfolio evidence |
+|---|---|
+| [1 · Identify dependencies](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/05-normalization-vs-denormalization.md?plain=1#L51) | [Candidate key and ER sketches](normalization-notes.md) |
+| [2 · Cause the anomalies](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/05-normalization-vs-denormalization.md?plain=1#L79) | [Three SQL examples](normalization-notes.md) and [observations](results.txt) |
+| [3 · Build the 3NF database](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/05-normalization-vs-denormalization.md?plain=1#L112) | [SQL setup](setup.sql) and [cardinality checks](results.txt) |
+| [4 · Race the queries](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/05-normalization-vs-denormalization.md?plain=1#L193) | [Interleaved benchmark](run_module5.py) and [actual plans](results.txt) |
+| [5 · Price the writes and storage](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/05-normalization-vs-denormalization.md?plain=1#L323) | [One row versus 4,000, page sizes and index experiment](results.txt) |
+| [6 · Decide and defend](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/05-normalization-vs-denormalization.md?plain=1#L361) | [Recommendation to Yasmin](memo.md) |
+| [7 · Harvest and stretch](https://github.com/iotempire/iotempire-teaching/blob/c88e8b3d4c0652942e6c9b5e426c6260b6ed9769/full-classes/hsbi-databases-10d/modules/05-normalization-vs-denormalization.md?plain=1#L371) | [Questions prepared for the pod](normalization-notes.md) and [independent-work reflection](../Reflections/ref05.md) |
+
+## Reproduce the 200,000-row studio
+
+```sh
 uv run python Module05/run_module5.py
 ```
 
-On the first run the script builds **`Module05/normalize.db`** from `setup.sql`; later runs **reuse it**, so do not delete this DB before Module 06a. If you need a clean rebuild, first back up the DB and intentionally run `uv run python Module05/run_module5.py --rebuild`.
-
-The script generates `results.txt` with *your own machine's* timing, checks table counts and foreign keys, compares two equivalent result sets, measures updates and storage, and tests the effect of dropping the report index. Temporary site edits are rolled back, and the report index is restored. `normalize.db` is about **36 MB** on the Linux test host; it is ignored by `.gitignore` and is **not** committed as a large binary. The setup script is the reproducible artifact that restores it when freshly cloning the repository.
-
-## Evidence by round
-
-| Round | Evidence |
-|---|---|
-| 1 · See it | [Functional dependencies + two ER sketches](normalization-notes.md) |
-| 2 · Break it | Three actual SQL anomaly statements, tested in `run_module5.py` |
-| 3 · Build it | [setup.sql](setup.sql), row-count and foreign-key assertions |
-| 4 · Race it | Five interleaved runs each, two query plans, matching aggregates in [results.txt](results.txt) |
-| 5 · Price it | Site update 1 vs 4,000 rows, `dbstat`, report index experiment |
-| 6 · Decide | [Memo to Yasmin Kaya](memo.md) citing local results |
-| 7 · Harvest | [Curiosity questions](normalization-notes.md) for the next actual pod exchange |
-
-[Reflection 05](../Reflections/ref05.md) records what was done independently and what still needs an in-person discussion.
-
-## Important for the professor's preparation email
-
-- **Rounds 5–7:** the storage numbers, site-update row counts and memo are documented here.
-- **`Module05/normalize.db`:** keep this generated local file in your portfolio folder for Module 06a. Git deliberately ignores it.
-- **`uv sync`:** `duckdb` is already declared in the root `pyproject.toml`.
-- **Next session:** the 2,000,000-row history / Parquet / SQLite-vs-DuckDB race is **Module 06a**, not Module 05. Do not claim it is completed here.
+The script generates `Module05/normalize.db` on first use and reuses it on later runs. Keep it for Module 6a. Updating the machine site touches one row in the normalized database and 4,000 in the reporting copy. The benchmark rolls these changes back before the next module reads the data. I worked through the rounds independently after missing the live session. [Memo](memo.md)

@@ -11,7 +11,7 @@ erDiagram
                 string manufacturer }
 ```
 
-Nameplate can be a separate entity if it has its own lifecycle. The FK is on NAMEPLATE, with PK/UNIQUE enforcing at most one plate per machine.
+The diagram shows the business rule of exactly one nameplate per machine. Using the machine key as the nameplate’s primary and foreign key enforces at most one. Requiring every machine to have one also needs a controlled creation transaction, or the nameplate fields can live as required attributes of the machine.
 
 ## 2. Machine and sensors (1:n)
 
@@ -58,6 +58,7 @@ A job is an **entity** because it has its own `job_id`, date, and potentially mu
 ## SQL proof for example 2
 
 ```sql
+PRAGMA foreign_keys=ON;
 CREATE TABLE example_machine(machine_id INTEGER PRIMARY KEY);
 CREATE TABLE example_sensor(sensor_id INTEGER PRIMARY KEY,
     machine_id INTEGER NOT NULL REFERENCES example_machine(machine_id));

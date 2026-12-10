@@ -1,109 +1,86 @@
-MODULE 03 - INDEPENDENT VALIDATION OF COURSE SQL
-Environment: Python 3.13.5 / SQLite 3.46.1 (execution environment, not student's Windows PC)
-This text records an independent run of equivalent Module 03 SQL and
-security checks against the same deterministic warehouse dataset.
-The repository runner (run_module3.py) creates/overwrites this file when run locally.
-Timing and selected plans may differ across machines and SQLite versions.
+MODULE 03 - SQL VERIFICATION AND PROFILING
+Python: 3.14.10
+SQLite: 3.54.1
+Source: HSBI Module 03 warehouse example; measurements are local to this execution.
 
-SETUP
-customer=2000; product=500; orders=60000; order_line=240000
-PASS: expected row counts.
+SETUP: {'customer': 2000, 'product': 500, 'orders': 60000, 'order_line': 240000}
+PASS: exact row counts
 
-TASK A - PLAN SAFARI (Module 02 legacy schema)
-Before index:
-  technician = 'Beier': SCAN maint_job
-  machine_name = 'cnc-02': SCAN machine
-  technician LIKE '%ei%': SCAN maint_job
-After CREATE INDEX ix_job_tech ON maint_job(technician):
-  technician = 'Beier': SEARCH maint_job USING INDEX ix_job_tech (technician=?)
-  machine_name = 'cnc-02': SCAN machine
-  technician LIKE '%ei%': SCAN maint_job
-Negative cases:
-  lower(technician) = 'beier': SCAN maint_job
-  technician LIKE 'Bei%': SCAN maint_job (SQLite default LIKE behavior; version-sensitive)
-PASS: exact-match technician filter uses index.
+TASK A - PLAN SAFARI (on a temporary copy of Module02 setup)
+Predictions: SCAN, SCAN, SCAN (no supporting indexes yet)
+Before | technician equals Beier: SCAN maint_job
+Before | machine equals cnc-02: SCAN machine
+Before | leading wildcard LIKE: SCAN maint_job
+After  | technician equals Beier: SEARCH maint_job USING INDEX ix_job_tech (technician=?)
+After  | machine equals cnc-02: SCAN machine
+After  | leading wildcard LIKE: SCAN maint_job
+Negative/curiosity | function lower(): SCAN maint_job
+Negative/curiosity | prefix LIKE 'Bei%': SCAN maint_job
+PASS: technician exact match uses index; original Module02 database untouched
 
 TASK B - ALGEBRA
-sigma[technician='Beier'](maint_job); SELECT * retains all columns.
+SELECT * FROM maint_job WHERE technician='Beier'
+Algebra: sigma[technician='Beier'](maint_job); SELECT * means no projection needed.
 
-TASK 1 - CITY REVENUE, 2025
-('Bielefeld', 500, 11242176.0)
-('Gütersloh', 500, 8422344.0)
-('Münster', 500, 5493504.0)
-('Paderborn', 500, 2815656.0)
-Dashboard execution plan:
-  SCAN ol
-  SEARCH o USING INTEGER PRIMARY KEY (rowid=?)
-  SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
-  SEARCH p USING INTEGER PRIMARY KEY (rowid=?)
-  USE TEMP B-TREE FOR GROUP BY
-  USE TEMP B-TREE FOR count(DISTINCT)
-  USE TEMP B-TREE FOR ORDER BY
-PASS: inserting a new city with no orders does not add a result row; inner joins drop it.
+TASK 1 - AI-ASSISTED DASHBOARD QUERY
+PASS: AI SQL matches reference rows exactly.
+  ('Bielefeld', 500, 11242176.0)
+  ('Gütersloh', 500, 8422344.0)
+  ('Münster', 500, 5493504.0)
+  ('Paderborn', 500, 2815656.0)
+Predicted: likely full scan of order_line, PK lookups, temp B-trees.
+Actual plan: SCAN ol | SEARCH o USING INTEGER PRIMARY KEY (rowid=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH p USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR count(DISTINCT) | USE TEMP B-TREE FOR ORDER BY
+Edge case VERIFIED: an inner join omits a city with no orders.
+PASS: 2 + 3 units at 6.50 yield 32.50, one buyer; the 2026 order is excluded.
 
 TASK 2 - INDEX BENCHMARK
-3 runs per dashboard step, median reported.
-Single-day lookup: 3 batches of 200 executions, median per-execution time.
-Step                         Dashboard median     Single-day median
-No added indexes                 91.641 ms             2.2599 ms
-+ ix_orders_ordered_on           95.319 ms             0.0951 ms
-+ ix_orderline_order            282.742 ms             0.0885 ms
-+ ix_orderline_product          287.702 ms             0.0899 ms
+Step: No added index
+  Dashboard median: 87.930 ms; 3 runs: [84.247, 91.86, 87.93]
+  Single-day median: 2.331 ms (3 batches of 200)
+  Dashboard plan: SCAN ol | SEARCH o USING INTEGER PRIMARY KEY (rowid=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH p USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR count(DISTINCT) | USE TEMP B-TREE FOR ORDER BY
+  Single-day plan: SCAN o | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
 
-Dashboard individual runs (ms):
-  baseline: [108.10, 91.64, 90.97]
-  + ordered_on: [96.10, 95.32, 94.25]
-  + order_line.order_id: [285.54, 278.04, 282.74]
-  + order_line.product_id: [279.58, 287.70, 290.01]
+Step: + ix_orders_ordered_on
+  Dashboard median: 89.566 ms; 3 runs: [98.461, 89.566, 86.5]
+  Single-day median: 0.072 ms (3 batches of 200)
+  Dashboard plan: SCAN ol | SEARCH o USING INTEGER PRIMARY KEY (rowid=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH p USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR count(DISTINCT) | USE TEMP B-TREE FOR ORDER BY
+  Single-day plan: SEARCH o USING INDEX ix_orders_ordered_on (ordered_on=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
 
-Baseline dashboard plan: SCAN ol; SEARCH o/c/p by INTEGER PRIMARY KEY;
-  TEMP B-TREE for GROUP BY, count(DISTINCT), ORDER BY.
-After ix_orders_ordered_on alone: same dashboard plan (index not selected).
-After ix_orderline_order: SEARCH o USING INDEX ix_orders_ordered_on
-  (ordered_on>? AND ordered_on<?);
-  SEARCH c BY INTEGER PRIMARY KEY;
-  SEARCH ol USING INDEX ix_orderline_order (order_id=?);
-  SEARCH p BY INTEGER PRIMARY KEY; temporary B-TREEs remain.
-After ix_orderline_product: same dashboard plan; new index unused here.
+Step: + ix_orderline_order
+  Dashboard median: 270.383 ms; 3 runs: [270.383, 294.694, 259.72]
+  Single-day median: 0.068 ms (3 batches of 200)
+  Dashboard plan: SEARCH o USING INDEX ix_orders_ordered_on (ordered_on>? AND ordered_on<?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH ol USING INDEX ix_orderline_order (order_id=?) | SEARCH p USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR count(DISTINCT) | USE TEMP B-TREE FOR ORDER BY
+  Single-day plan: SEARCH o USING INDEX ix_orders_ordered_on (ordered_on=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
 
-Single-day lookup before index:
-  SCAN o; SEARCH c USING INTEGER PRIMARY KEY.
-Single-day lookup after date index:
-  SEARCH o USING INDEX ix_orders_ordered_on (ordered_on=?);
-  SEARCH c USING INTEGER PRIMARY KEY.
-Negative: date(o.ordered_on)='2026-02-14' -> SCAN o.
-Positive alternative: WHERE product_id=42 ->
-  SEARCH order_line USING COVERING INDEX ix_orderline_product (product_id=?).
-PASS: selective date filtering uses index; wrapped-date predicate does not.
-Interpretation: the dashboard became slower after planner switched from SCAN
-to repeated indexed JOIN lookups. Indexes do not automatically improve queries.
+Step: + ix_orderline_product
+  Dashboard median: 247.628 ms; 3 runs: [247.628, 256.148, 240.745]
+  Single-day median: 0.072 ms (3 batches of 200)
+  Dashboard plan: SEARCH o USING INDEX ix_orders_ordered_on (ordered_on>? AND ordered_on<?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | SEARCH ol USING INDEX ix_orderline_order (order_id=?) | SEARCH p USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR count(DISTINCT) | USE TEMP B-TREE FOR ORDER BY
+  Single-day plan: SEARCH o USING INDEX ix_orders_ordered_on (ordered_on=?) | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+
+Index benchmark summary (ms; median of 3)
+Step                         Dashboard    Single day
+No added index                   87.930         2.331
++ ix_orders_ordered_on           89.566         0.072
++ ix_orderline_order            270.383         0.068
++ ix_orderline_product          247.628         0.072
+Negative test (date() wraps column): SCAN o | SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+Product index used for selective filter: SEARCH order_line USING COVERING INDEX ix_orderline_product (product_id=?)
+PASS: index use / non-use assertions verified
 
 TASK 3 - SQL INJECTION
-Normal: [(1, 'Customer 1')]
-Payload: ' OR '1'='1
-Vulnerable query: 2000 rows
-Bound parameter: 0 rows
-Vulnerable apostrophe O'Brien -> syntax error near "Brien"
-Bound-parameter apostrophe O'Brien -> [] (no matching customer)
-PASS: bound parameters protect user values from becoming SQL.
+PASS: bound lookup returned exactly one quoted name, one ordinary name, and no unknown name.
 
-TASK 4 - ALGEBRA
-Join C, O, L, P; sigma 2025 date filter;
-gamma city + COUNT(DISTINCT customer_id) + SUM(qty*price).
-ORDER BY is a SQL sort, not a classic relational algebra operator.
+TASK 4 - RELATIONAL ALGEBRA
+sigma[2025<=ordered_on<2026](customer JOIN orders JOIN order_line JOIN product)
+then gamma[city; COUNT(DISTINCT customer_id), SUM(qty*price)]
+ORDER BY revenue DESC is a SQL sort, not a classic relational-algebra operator.
 
-TASK 5 - OPTIONAL STRETCH
-GROUP BY version: 400 rows; plan starts with SCAN o USING COVERING INDEX
-  ix_orders_customer_status.
-Correlated subquery: 400 rows; SCAN c plus 2 correlated subqueries,
-  each SEARCH orders USING COVERING INDEX ix_orders_customer_status.
-Window-function version: 400 rows; CO-ROUTINE ranked, SCAN orders USING
-  COVERING INDEX ix_orders_customer_status, temp B-TREE sorting.
-PASS: all three solutions return exactly the same ordered rows.
+TASK 5 - OPTIONAL STRETCH: 3 equivalent late-order reports
+Version 1: 400 rows; plan: SCAN o USING COVERING INDEX ix_orders_customer_status | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR GROUP BY | USE TEMP B-TREE FOR ORDER BY
+Version 2: 400 rows; plan: SCAN c | SEARCH o EXISTS USING COVERING INDEX ix_orders_customer_status (customer_id=? AND status=?) | CORRELATED SCALAR SUBQUERY 1 | SEARCH o USING COVERING INDEX ix_orders_customer_status (customer_id=? AND status=?) | USE TEMP B-TREE FOR ORDER BY
+Version 3: 400 rows; plan: CO-ROUTINE ranked | CO-ROUTINE (subquery-3) | CO-ROUTINE (subquery-4) | SCAN o USING COVERING INDEX ix_orders_customer_status | SEARCH c USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY | SCAN (subquery-4) | SCAN (subquery-3) | SCAN ranked | USE TEMP B-TREE FOR ORDER BY
+PASS: GROUP BY, correlated subquery, and window function agree.
 
-TASK C - PEER EXCHANGE
-PENDING real-world interaction with another pod. Not claimed as complete.
-
-End of independent validation. Run:
-  uv run python Module03/run_module3.py
-on the student's computer to generate direct runner evidence and local timings.
+TASK C / PEER EXCHANGE: NOT VERIFIED. Do this with a neighboring pod.
+The generated warehouse.db is ignored by Git; the text evidence is committed.

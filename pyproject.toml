@@ -1,7 +1,7 @@
 [project]
 name = "databases-portfolio"
 version = "0.1.0"
-description = "Add your description here"
+description = "Adam Salman’s HSBI Databases labs and project evidence"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [

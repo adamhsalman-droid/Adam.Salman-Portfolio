@@ -12,12 +12,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 N = 20_000
-for pattern in ("sessions", "sessions.*"):
-    for path in HERE.glob(pattern):
-        if path.is_file():
-            path.unlink()
+# Use separate basenames because some dbm backends append ".db".
+shelf_path = str(HERE / "sessions-kv")
+sql_path = HERE / "sessions.db"
 
-with shelve.open(str(HERE / "sessions"), flag="n") as db:
+with shelve.open(shelf_path, flag="n") as db:
     t0 = time.perf_counter()
     for i in range(N):
         db[f"session-{i}"] = f"user-{i % 100}:filter=city:{i % 4}"
@@ -26,9 +25,10 @@ with shelve.open(str(HERE / "sessions"), flag="n") as db:
     for i in range(N):
         assert db[f"session-{i}"] == f"user-{i % 100}:filter=city:{i % 4}"
     shelve_get = time.perf_counter() - t0
-backend = dbm.whichdb(str(HERE / "sessions"))
+backend = dbm.whichdb(shelf_path)
 
-with sqlite3.connect(HERE / "sessions.db") as con:
+with sqlite3.connect(sql_path) as con:
+    con.execute("DROP TABLE IF EXISTS session")
     con.execute("CREATE TABLE session(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID")
     t0 = time.perf_counter()
     con.executemany("INSERT INTO session(k, v) VALUES (?, ?)", (
@@ -50,7 +50,7 @@ with sqlite3.connect(HERE / "sessions.db") as con:
 assert grouped == [(f"city:{i}", 5000, 25) for i in range(4)]
 t0 = time.perf_counter()
 counts = {}
-with shelve.open(str(HERE / "sessions"), flag="r") as db:
+with shelve.open(shelf_path, flag="r") as db:
     for value in db.values():
         city_filter = value.split("filter=", 1)[1]
         counts[city_filter] = counts.get(city_filter, 0) + 1
